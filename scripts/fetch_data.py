@@ -86,6 +86,29 @@ def score(title: str):
     return {'category': cat, 'sentiment': sentiment, 'isTrump': is_trump, 'score': sc}
 
 
+def _quote_from_hist(sym, hist):
+    """일봉 DataFrame → quote dict (실패 시 None)."""
+    if hist is None or hist.empty:
+        return None
+    closes = hist['Close'].dropna()
+    if len(closes) < 2:
+        return None
+    cur  = float(closes.iloc[-1])
+    prev = float(closes.iloc[-2])
+    chg  = cur - prev
+    pct  = chg / prev * 100 if prev else 0
+    highs = hist['High'].dropna()
+    lows  = hist['Low'].dropna()
+    return {
+        **SYMBOLS.get(sym, {}),
+        'price':     round(cur, 4),
+        'change':    round(chg, 4),
+        'changePct': round(pct, 4),
+        'high52w':   round(float(highs.max()), 4) if not highs.empty else 0,
+        'low52w':    round(float(lows.min()), 4)  if not lows.empty else 0,
+    }
+
+
 def fetch_quotes():
     result = {}
     syms = list(SYMBOLS.keys())
@@ -98,30 +121,34 @@ def fetch_quotes():
                               group_by='ticker' if len(batch)>1 else None)
             for sym in batch:
                 try:
-                    hist = raw[sym] if len(batch) > 1 else raw
-                    closes = hist['Close'].dropna()
-                    if len(closes) < 2:
+                    q = _quote_from_hist(sym, raw[sym] if len(batch) > 1 else raw)
+                    if not q:
                         continue
-                    cur  = float(closes.iloc[-1])
-                    prev = float(closes.iloc[-2])
-                    chg  = cur - prev
-                    pct  = chg / prev * 100 if prev else 0
-                    highs = hist['High'].dropna()
-                    lows  = hist['Low'].dropna()
-                    result[sym] = {
-                        **SYMBOLS.get(sym, {}),
-                        'price':     round(cur, 4),
-                        'change':    round(chg, 4),
-                        'changePct': round(pct, 4),
-                        'high52w':   round(float(highs.max()), 4) if not highs.empty else 0,
-                        'low52w':    round(float(lows.min()), 4)  if not lows.empty else 0,
-                    }
-                    print(f"  ✓ {sym}: {cur:.2f} ({pct:+.2f}%)", file=sys.stderr)
+                    result[sym] = q
+                    print(f"  ✓ {sym}: {q['price']:.2f} ({q['changePct']:+.2f}%)", file=sys.stderr)
                 except Exception as e:
                     print(f"  ✗ {sym}: {e}", file=sys.stderr)
         except Exception as e:
             print(f"  Batch error [{i}]: {e}", file=sys.stderr)
         time.sleep(1)
+
+    # 배치에서 빠진 심볼은 개별 재시도 (yfinance가 간헐적으로 한 종목만 비우는 경우 대응)
+    for attempt in range(1, 3):
+        missing = [s for s in syms if s not in result]
+        if not missing:
+            break
+        print(f"  ↻ 누락 {len(missing)}개 재시도({attempt}/2): {', '.join(missing)}", file=sys.stderr)
+        for sym in missing:
+            try:
+                hist = yf.Ticker(sym).history(period='1y', interval='1d', auto_adjust=True)
+                q = _quote_from_hist(sym, hist)
+                if q:
+                    result[sym] = q
+                    print(f"  ✓ {sym} (재시도): {q['price']:.2f} ({q['changePct']:+.2f}%)", file=sys.stderr)
+            except Exception as e:
+                print(f"  ✗ {sym} 재시도 실패: {e}", file=sys.stderr)
+            time.sleep(0.5)
+
     return result
 
 

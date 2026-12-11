@@ -1,14 +1,14 @@
 {
-  "updatedAt": "2026-12-11T00:55:33.262771+00:00",
+  "updatedAt": "2026-12-11T00:59:09.117933+00:00",
   "quotes": {
     "^KS11": {
       "sym": "KOSPI",
       "name": "KOSPI",
       "type": "index",
       "ath": 9385.59,
-      "price": 5140.4102,
-      "change": -120.4697,
-      "changePct": -2.2899,
+      "price": 5151.7202,
+      "change": -109.1597,
+      "changePct": -2.0749,
       "high52w": 9385.5898,
       "low52w": 3975.5
     },
@@ -17,9 +17,9 @@
       "name": "KOSDAQ",
       "type": "index",
       "ath": 1229.42,
-      "price": 713.39,
-      "change": -11.24,
-      "changePct": -1.5511,
+      "price": 713.82,
+      "change": -10.81,
+      "changePct": -1.4918,
       "high52w": 1229.42,
       "low52w": 618.74
     },
@@ -61,9 +61,9 @@
       "name": "니케이225",
       "type": "index",
       "ath": 72831.73,
-      "price": 58037.1289,
-      "change": -1317.8594,
-      "changePct": -2.2203,
+      "price": 58139.9297,
+      "change": -1215.0586,
+      "changePct": -2.0471,
       "high52w": 72831.7266,
       "low52w": 48643.7812
     },
@@ -95,9 +95,9 @@
       "type": "commodity",
       "unit": "USD/oz",
       "icon": "🥇",
-      "price": 3683.8999,
-      "change": -117.9001,
-      "changePct": -3.1012,
+      "price": 3684.8999,
+      "change": -116.9001,
+      "changePct": -3.0749,
       "high52w": 5586.2002,
       "low52w": 3425.2
     },
@@ -107,9 +107,9 @@
       "type": "commodity",
       "unit": "USD/oz",
       "icon": "🥈",
-      "price": 42.945,
-      "change": -2.522,
-      "changePct": -5.5469,
+      "price": 42.995,
+      "change": -2.472,
+      "changePct": -5.4369,
       "high52w": 121.3,
       "low52w": 40.052
     },
@@ -119,9 +119,9 @@
       "type": "commodity",
       "unit": "USD/bbl",
       "icon": "🛢️",
-      "price": 80.94,
-      "change": -1.07,
-      "changePct": -1.3047,
+      "price": 80.93,
+      "change": -1.08,
+      "changePct": -1.3169,
       "high52w": 119.48,
       "low52w": 54.98
     },
@@ -131,9 +131,9 @@
       "type": "commodity",
       "unit": "USD/bbl",
       "icon": "⛽",
-      "price": 89.29,
-      "change": -0.41,
-      "changePct": -0.4571,
+      "price": 89.23,
+      "change": -0.47,
+      "changePct": -0.524,
       "high52w": 126.1,
       "low52w": 58.72
     },
@@ -155,9 +155,9 @@
       "type": "commodity",
       "unit": "USD/lb",
       "icon": "🔶",
-      "price": 5.5055,
-      "change": -0.073,
-      "changePct": -1.3086,
+      "price": 5.504,
+      "change": -0.0745,
+      "changePct": -1.3355,
       "high52w": 6.83,
       "low52w": 5.21
     },
@@ -278,7 +278,7 @@
       "price": 1247.01,
       "change": -62.23,
       "changePct": -4.7531,
-      "high52w": 1994.7453,
+      "high52w": 1994.7452,
       "low52w": 1003.8569
     },
     "AMD": {
@@ -335,9 +335,9 @@
       "sym": "000660",
       "name": "SK하이닉스",
       "type": "stock",
-      "price": 1184000.0,
-      "change": -84000.0,
-      "changePct": -6.6246,
+      "price": 1189000.0,
+      "change": -79000.0,
+      "changePct": -6.2303,
       "high52w": 2929631.5776,
       "low52w": 513882.458
     },
@@ -345,9 +345,9 @@
       "sym": "012450",
       "name": "한화에어로스페이스",
       "type": "stock",
-      "price": 714000.0,
-      "change": -8000.0,
-      "changePct": -1.108,
+      "price": 721000.0,
+      "change": -1000.0,
+      "changePct": -0.1385,
       "high52w": 1655000.0,
       "low52w": 567000.0
     },
@@ -355,9 +355,9 @@
       "sym": "047810",
       "name": "한국항공우주",
       "type": "stock",
-      "price": 105200.0,
-      "change": -800.0,
-      "changePct": -0.7547,
+      "price": 106100.0,
+      "change": 100.0,
+      "changePct": 0.0943,
       "high52w": 214881.4667,
       "low52w": 93100.0
     },
@@ -365,19 +365,19 @@
       "sym": "005930",
       "name": "삼성전자",
       "type": "stock",
-      "price": 177800.0,
-      "change": -9100.0,
-      "changePct": -4.8689,
+      "price": 178300.0,
+      "change": -8600.0,
+      "changePct": -4.6014,
       "high52w": 367712.7495,
-      "low52w": 100143.5986
+      "low52w": 100143.6142
     },
     "207940.KS": {
       "sym": "207940",
       "name": "삼성바이오로직스",
       "type": "stock",
-      "price": 1464000.0,
-      "change": 4000.0,
-      "changePct": 0.274,
+      "price": 1466000.0,
+      "change": 6000.0,
+      "changePct": 0.411,
       "high52w": 1987000.0,
       "low52w": 1150000.0
     },
@@ -395,9 +395,9 @@
       "sym": "096770",
       "name": "SK이노베이션",
       "type": "stock",
-      "price": 96000.0,
-      "change": -2800.0,
-      "changePct": -2.834,
+      "price": 96300.0,
+      "change": -2500.0,
+      "changePct": -2.5304,
       "high52w": 165400.0,
       "low52w": 87700.0
     }
@@ -408,149 +408,149 @@
       "symbol": "btc",
       "name": "Bitcoin",
       "image": "https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400",
-      "current_price": 47278,
-      "market_cap": 951478948840,
+      "current_price": 47298,
+      "market_cap": 951730204758,
       "market_cap_rank": 1,
-      "fully_diluted_valuation": 951478948840,
-      "total_volume": 32578611161,
+      "fully_diluted_valuation": 951730204758,
+      "total_volume": 32577020938,
       "high_24h": 49814,
       "low_24h": 46790,
-      "price_change_24h": -2538.9703311812627,
-      "price_change_percentage_24h": -5.09661,
-      "market_cap_change_24h": -50989379183.45422,
-      "market_cap_change_percentage_24h": -5.08638,
+      "price_change_24h": -2477.024792352866,
+      "price_change_percentage_24h": -4.97644,
+      "market_cap_change_24h": -49896691849.15051,
+      "market_cap_change_percentage_24h": -4.98156,
       "circulating_supply": 20123081.25,
       "total_supply": 20123081.25,
       "max_supply": 21000000.0,
       "ath": 126080,
-      "ath_change_percentage": -62.50166,
+      "ath_change_percentage": -62.48569,
       "ath_date": "2025-10-06T10:57:42.000Z",
       "atl": 67.81,
-      "atl_change_percentage": 69622.11671,
+      "atl_change_percentage": 69651.80495,
       "atl_date": "2013-07-05T16:00:00.000Z",
       "roi": null,
-      "last_updated": "2026-12-11T00:53:54.000Z",
-      "price_change_percentage_24h_in_currency": -5.09661
+      "last_updated": "2026-12-11T00:57:53.000Z",
+      "price_change_percentage_24h_in_currency": -4.97644
     },
     {
       "id": "ethereum",
       "symbol": "eth",
       "name": "Ethereum",
       "image": "https://coin-images.coingecko.com/coins/images/279/large/ethereum.png?1696501628",
-      "current_price": 1461.14,
-      "market_cap": 178666408115,
+      "current_price": 1462.35,
+      "market_cap": 178825391295,
       "market_cap_rank": 2,
-      "fully_diluted_valuation": 178666408115,
-      "total_volume": 9441073686,
+      "fully_diluted_valuation": 178825391295,
+      "total_volume": 9447203201,
       "high_24h": 1497.21,
       "low_24h": 1440.98,
-      "price_change_24h": -36.31448971455279,
-      "price_change_percentage_24h": -2.42507,
-      "market_cap_change_24h": -4454913989.283386,
-      "market_cap_change_percentage_24h": -2.43277,
+      "price_change_24h": -35.37532113754287,
+      "price_change_percentage_24h": -2.36193,
+      "market_cap_change_24h": -4328850825.6744995,
+      "market_cap_change_percentage_24h": -2.3635,
       "circulating_supply": 122290694.67796233,
       "total_supply": 122290694.67796233,
       "max_supply": null,
       "ath": 4946.05,
-      "ath_change_percentage": -70.45832,
+      "ath_change_percentage": -70.43389,
       "ath_date": "2025-08-24T11:21:03.000Z",
       "atl": 0.432979,
-      "atl_change_percentage": 337363.53624,
+      "atl_change_percentage": 337642.61915,
       "atl_date": "2015-10-19T16:00:00.000Z",
       "roi": {
         "times": 43.309089628863546,
         "currency": "btc",
         "percentage": 4330.908962886355
       },
-      "last_updated": "2026-12-11T00:53:54.000Z",
-      "price_change_percentage_24h_in_currency": -2.42507
+      "last_updated": "2026-12-11T00:57:53.000Z",
+      "price_change_percentage_24h_in_currency": -2.36193
     },
     {
       "id": "binancecoin",
       "symbol": "bnb",
       "name": "BNB",
       "image": "https://coin-images.coingecko.com/coins/images/825/large/bnb-icon2_2x.png?1696501970",
-      "current_price": 444.2,
-      "market_cap": 58410888886,
+      "current_price": 444.54,
+      "market_cap": 58457667423,
       "market_cap_rank": 5,
-      "fully_diluted_valuation": 58410887807,
-      "total_volume": 484154773,
+      "fully_diluted_valuation": 58457666343,
+      "total_volume": 488358330,
       "high_24h": 452.9,
       "low_24h": 438.29,
-      "price_change_24h": -8.092593461909757,
-      "price_change_percentage_24h": -1.78923,
-      "market_cap_change_24h": -1069918674.4348755,
-      "market_cap_change_percentage_24h": -1.79876,
+      "price_change_24h": -7.496626909007944,
+      "price_change_percentage_24h": -1.6584,
+      "market_cap_change_24h": -989383500.9208984,
+      "market_cap_change_percentage_24h": -1.66431,
       "circulating_supply": 131508789.67,
       "total_supply": 131508787.24,
       "max_supply": 200000000.0,
       "ath": 1369.99,
-      "ath_change_percentage": -67.57626,
+      "ath_change_percentage": -67.5515,
       "ath_date": "2025-10-13T00:41:24.000Z",
       "atl": 0.0398177,
-      "atl_change_percentage": 1115490.65431,
+      "atl_change_percentage": 1116342.73615,
       "atl_date": "2017-10-18T16:00:00.000Z",
       "roi": null,
-      "last_updated": "2026-12-11T00:53:54.000Z",
-      "price_change_percentage_24h_in_currency": -1.78923
+      "last_updated": "2026-12-11T00:57:53.000Z",
+      "price_change_percentage_24h_in_currency": -1.6584
     },
     {
       "id": "ripple",
       "symbol": "xrp",
       "name": "XRP",
       "image": "https://coin-images.coingecko.com/coins/images/44/large/xrp-symbol-white-128.png?1696501442",
-      "current_price": 0.782743,
-      "market_cap": 49877281041,
+      "current_price": 0.784142,
+      "market_cap": 49969863660,
       "market_cap_rank": 6,
-      "fully_diluted_valuation": 78231706654,
-      "total_volume": 1239322032,
+      "fully_diluted_valuation": 78376920990,
+      "total_volume": 1168720909,
       "high_24h": 0.818019,
       "low_24h": 0.778109,
-      "price_change_24h": -0.02618288770713706,
-      "price_change_percentage_24h": -3.23675,
-      "market_cap_change_24h": -1688977551.099411,
-      "market_cap_change_percentage_24h": -3.27535,
+      "price_change_24h": -0.024331731428944847,
+      "price_change_percentage_24h": -3.00959,
+      "market_cap_change_24h": -1567608400.1081924,
+      "market_cap_change_percentage_24h": -3.04169,
       "circulating_supply": 63746614746.0,
       "total_supply": 99985531706.0,
       "max_supply": 100000000000.0,
       "ath": 3.65,
-      "ath_change_percentage": -78.5337,
+      "ath_change_percentage": -78.49531,
       "ath_date": "2025-07-17T19:40:53.000Z",
       "atl": 0.00268621,
-      "atl_change_percentage": 29039.32746,
+      "atl_change_percentage": 29091.42989,
       "atl_date": "2014-05-21T16:00:00.000Z",
       "roi": null,
-      "last_updated": "2026-12-11T00:53:54.000Z",
-      "price_change_percentage_24h_in_currency": -3.23675
+      "last_updated": "2026-12-11T00:57:53.000Z",
+      "price_change_percentage_24h_in_currency": -3.00959
     },
     {
       "id": "solana",
       "symbol": "sol",
       "name": "Solana",
       "image": "https://coin-images.coingecko.com/coins/images/4128/large/solana.png?1718769756",
-      "current_price": 58.44,
-      "market_cap": 34704605731,
+      "current_price": 58.52,
+      "market_cap": 34756769534,
       "market_cap_rank": 7,
-      "fully_diluted_valuation": 37339548829,
-      "total_volume": 2686700532,
+      "fully_diluted_valuation": 37395673162,
+      "total_volume": 2672663225,
       "high_24h": 61.44,
       "low_24h": 57.81,
-      "price_change_24h": -3.0773279588205895,
-      "price_change_percentage_24h": -5.00262,
-      "market_cap_change_24h": -1830016676.9329758,
-      "market_cap_change_percentage_24h": -5.00899,
+      "price_change_24h": -2.929433067253626,
+      "price_change_percentage_24h": -4.76751,
+      "market_cap_change_24h": -1737127420.1639862,
+      "market_cap_change_percentage_24h": -4.76005,
       "circulating_supply": 593976173.1391048,
       "total_supply": 639073744.039896,
       "max_supply": null,
       "ath": 293.31,
-      "ath_change_percentage": -80.07684,
+      "ath_change_percentage": -80.0498,
       "ath_date": "2025-01-19T03:15:27.000Z",
       "atl": 0.500801,
-      "atl_change_percentage": 11568.70309,
+      "atl_change_percentage": 11584.54261,
       "atl_date": "2020-05-11T11:35:23.000Z",
       "roi": null,
-      "last_updated": "2026-12-11T00:53:54.000Z",
-      "price_change_percentage_24h_in_currency": -5.00262
+      "last_updated": "2026-12-11T00:57:53.000Z",
+      "price_change_percentage_24h_in_currency": -4.76751
     }
   ],
   "forex": {
@@ -727,7 +727,7 @@
   },
   "news": [
     {
-      "id": 7451057,
+      "id": 3682984,
       "title": "The Federal Reserve raises key interest rate despite pressure from Trump to cut - NPR",
       "titleOrig": "The Federal Reserve raises key interest rate despite pressure from Trump to cut - NPR",
       "source": "Google/Fed",
@@ -739,7 +739,7 @@
       "score": 60
     },
     {
-      "id": 5455820,
+      "id": 5635071,
       "title": "Inside India newsletter: Modi is turning Trump’s trade war into trade deals for India - CNBC",
       "titleOrig": "Inside India newsletter: Modi is turning Trump’s trade war into trade deals for India - CNBC",
       "source": "Google/트럼프",
@@ -751,7 +751,7 @@
       "score": 55
     },
     {
-      "id": 1016176,
+      "id": 8247459,
       "title": "Trump says the Fed is hurting the US economy after it raises rates and signals more hikes - DW.com",
       "titleOrig": "Trump says the Fed is hurting the US economy after it raises rates and signals more hikes - DW.com",
       "source": "Google/Fed",
@@ -763,7 +763,7 @@
       "score": 50
     },
     {
-      "id": 9900482,
+      "id": 5252307,
       "title": "China and Brazil Lead Pushback Against Trump’s ‘Unacceptable’ Tariff Threats - Time Magazine",
       "titleOrig": "China and Brazil Lead Pushback Against Trump’s ‘Unacceptable’ Tariff Threats - Time Magazine",
       "source": "Google/트럼프",
@@ -775,7 +775,7 @@
       "score": 43
     },
     {
-      "id": 3554646,
+      "id": 8951943,
       "title": "White House, Lisa Cook lawyer clash over evidence sharing as clock ticks before hearing",
       "titleOrig": "White House, Lisa Cook lawyer clash over evidence sharing as clock ticks before hearing",
       "source": "CNBC",
@@ -787,7 +787,7 @@
       "score": 40
     },
     {
-      "id": 1554920,
+      "id": 4760876,
       "title": "Trump cyber director nominee Kirsten Davies says threat level greatest in 'history'",
       "titleOrig": "Trump cyber director nominee Kirsten Davies says threat level greatest in 'history'",
       "source": "CNBC",
@@ -799,7 +799,7 @@
       "score": 40
     },
     {
-      "id": 729331,
+      "id": 6240397,
       "title": "Modi heads to Europe, Canada for mega trade deals under Trump tariff shadow - Al Jazeera",
       "titleOrig": "Modi heads to Europe, Canada for mega trade deals under Trump tariff shadow - Al Jazeera",
       "source": "Google/트럼프",
@@ -811,7 +811,7 @@
       "score": 40
     },
     {
-      "id": 3538032,
+      "id": 977654,
       "title": "US announces new tariffs on host of countries including China - BBC",
       "titleOrig": "US announces new tariffs on host of countries including China - BBC",
       "source": "Google/트럼프",
@@ -823,7 +823,7 @@
       "score": 40
     },
     {
-      "id": 6490725,
+      "id": 3019120,
       "title": "AI is burning a hole in Trump’s tariff agenda - Lowy Institute",
       "titleOrig": "AI is burning a hole in Trump’s tariff agenda - Lowy Institute",
       "source": "Google/트럼프",
@@ -835,7 +835,7 @@
       "score": 40
     },
     {
-      "id": 3322681,
+      "id": 6557941,
       "title": "Trump unveils new tariffs over excess industrial capacity, undeterred by midterms defeat - Reuters",
       "titleOrig": "Trump unveils new tariffs over excess industrial capacity, undeterred by midterms defeat - Reuters",
       "source": "Google/트럼프",
@@ -847,7 +847,7 @@
       "score": 40
     },
     {
-      "id": 8185513,
+      "id": 7357910,
       "title": "Opinion | The Success of President Trump’s Tariff Policy - WSJ",
       "titleOrig": "Opinion | The Success of President Trump’s Tariff Policy - WSJ",
       "source": "Google/트럼프",
@@ -859,7 +859,7 @@
       "score": 40
     },
     {
-      "id": 4792813,
+      "id": 8638134,
       "title": "Fed votes to raise interest rates for second time this year in bid to curb inflation - The Guardian",
       "titleOrig": "Fed votes to raise interest rates for second time this year in bid to curb inflation - The Guardian",
       "source": "Google/Fed",
@@ -871,7 +871,7 @@
       "score": 30
     },
     {
-      "id": 2548784,
+      "id": 6510484,
       "title": "Fed interest rate hike anticipated with inflation remaining stubbornly persistent - AP News",
       "titleOrig": "Fed interest rate hike anticipated with inflation remaining stubbornly persistent - AP News",
       "source": "Google/Fed",
@@ -883,7 +883,7 @@
       "score": 30
     },
     {
-      "id": 7742055,
+      "id": 3143762,
       "title": "Federal Reserve raises interest rates by quarter point to combat inflation - The Hill",
       "titleOrig": "Federal Reserve raises interest rates by quarter point to combat inflation - The Hill",
       "source": "Google/Fed",
@@ -895,7 +895,7 @@
       "score": 30
     },
     {
-      "id": 3506594,
+      "id": 1822200,
       "title": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal",
       "titleOrig": "Nvidia cuts Jensen Huang's pay to $1 and warns of potential fines after alleged China spy scandal",
       "source": "BBC",
@@ -907,7 +907,7 @@
       "score": 15
     },
     {
-      "id": 1097241,
+      "id": 3200463,
       "title": "Fed Raises Rates, Projects Two Additional Hikes in 2027 - Bloomberg",
       "titleOrig": "Fed Raises Rates, Projects Two Additional Hikes in 2027 - Bloomberg",
       "source": "Google/Fed",
@@ -919,7 +919,7 @@
       "score": 10
     },
     {
-      "id": 8434950,
+      "id": 2492461,
       "title": "Fed meeting live updates: Fed raises rates by 25 basis points for the second time this year - Yahoo Finance",
       "titleOrig": "Fed meeting live updates: Fed raises rates by 25 basis points for the second time this year - Yahoo Finance",
       "source": "Google/Fed",
@@ -931,7 +931,7 @@
       "score": 10
     },
     {
-      "id": 6231711,
+      "id": 3878772,
       "title": "삼성전자 1천조원선 붕괴…반도체 대형주 급락에 코스피 흔들려 - 스페셜타임스",
       "titleOrig": "삼성전자 1천조원선 붕괴…반도체 대형주 급락에 코스피 흔들려 - 스페셜타임스",
       "source": "Google/한국",
@@ -943,7 +943,7 @@
       "score": 5
     },
     {
-      "id": 652861,
+      "id": 7621569,
       "title": "Lawmakers slam Nvidia CEO Jensen Huang after closed-door hearing",
       "titleOrig": "Lawmakers slam Nvidia CEO Jensen Huang after closed-door hearing",
       "source": "CNBC",
@@ -955,7 +955,7 @@
       "score": 0
     },
     {
-      "id": 9000776,
+      "id": 1183772,
       "title": "S&P 500 futures are flat after Thursday’s broad sell-off rocks major indexes: Live updates",
       "titleOrig": "S&P 500 futures are flat after Thursday’s broad sell-off rocks major indexes: Live updates",
       "source": "CNBC",
@@ -967,7 +967,7 @@
       "score": 0
     },
     {
-      "id": 2648199,
+      "id": 4939518,
       "title": "Nvidia’s China problem: A map through the indictments",
       "titleOrig": "Nvidia’s China problem: A map through the indictments",
       "source": "CNBC",
@@ -979,7 +979,7 @@
       "score": 0
     },
     {
-      "id": 3036271,
+      "id": 1171967,
       "title": "Hackers are getting bolder. I'm buying more of this cybersecurity stock",
       "titleOrig": "Hackers are getting bolder. I'm buying more of this cybersecurity stock",
       "source": "CNBC",
@@ -991,7 +991,7 @@
       "score": 0
     },
     {
-      "id": 1823671,
+      "id": 2129961,
       "title": "Gadi Eisenkot wins vote to become Israel’s prime minister, unseating Benjamin Netanyahu",
       "titleOrig": "Gadi Eisenkot wins vote to become Israel’s prime minister, unseating Benjamin Netanyahu",
       "source": "CNBC",
@@ -1003,7 +1003,7 @@
       "score": 0
     },
     {
-      "id": 9097231,
+      "id": 9241097,
       "title": "Drivers charged up to 12p more per litre for petrol in 'blackspots'",
       "titleOrig": "Drivers charged up to 12p more per litre for petrol in 'blackspots'",
       "source": "BBC",
@@ -1015,7 +1015,7 @@
       "score": 0
     },
     {
-      "id": 2037962,
+      "id": 252951,
       "title": "Should you always go to work socials?",
       "titleOrig": "Should you always go to work socials?",
       "source": "BBC",
@@ -1027,7 +1027,7 @@
       "score": 0
     },
     {
-      "id": 5999989,
+      "id": 2354059,
       "title": "Huang says Nvidia will overhaul chip sales model amid smuggling concerns",
       "titleOrig": "Huang says Nvidia will overhaul chip sales model amid smuggling concerns",
       "source": "BBC",
@@ -1039,7 +1039,7 @@
       "score": 0
     },
     {
-      "id": 9797111,
+      "id": 5637510,
       "title": "Iceland supermarket bought jet before boss was made UK cost-of-living champion",
       "titleOrig": "Iceland supermarket bought jet before boss was made UK cost-of-living champion",
       "source": "BBC",
@@ -1051,7 +1051,7 @@
       "score": 0
     },
     {
-      "id": 2683117,
+      "id": 9757502,
       "title": "Royal Mail six-day delivery duty may need to change, regulator says",
       "titleOrig": "Royal Mail six-day delivery duty may need to change, regulator says",
       "source": "BBC",
@@ -1063,7 +1063,7 @@
       "score": 0
     },
     {
-      "id": 1391626,
+      "id": 1983487,
       "title": "Why packaging is becoming collectable",
       "titleOrig": "Why packaging is becoming collectable",
       "source": "BBC",
@@ -1075,7 +1075,7 @@
       "score": 0
     },
     {
-      "id": 6924253,
+      "id": 5748327,
       "title": "[2027 증시전망] 삼성證 \"코스피 상단 8,500…2분기 반도체 증설이 변곡점\" - 연합인포맥스",
       "titleOrig": "[2027 증시전망] 삼성證 \"코스피 상단 8,500…2분기 반도체 증설이 변곡점\" - 연합인포맥스",
       "source": "Google/한국",
