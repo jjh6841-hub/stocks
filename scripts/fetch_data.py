@@ -18,16 +18,21 @@ except ImportError:
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'market-data.json')
 
+# ── 지수 ATH ─────────────────────────────────────────────────
+# 아래 ath는 수집 실패 시 쓰는 fallback 값 (2026-12-11 실측 역대 최고가).
+# 정상 수집 시에는 매 실행마다 period='max' 전체 일봉의 최고가로 자동 갱신된다.
+ATH_SYMBOLS = ['^KS11', '^KQ11', '^GSPC', '^IXIC', '^DJI', '^N225', '000001.SS', '^GDAXI']
+
 # ── 심볼 정의 ────────────────────────────────────────────────
 SYMBOLS = {
-    '^KS11':     {'sym':'KOSPI',  'name':'KOSPI',      'type':'index', 'ath':3316.08},
-    '^KQ11':     {'sym':'KOSDAQ', 'name':'KOSDAQ',     'type':'index', 'ath':1206.95},
-    '^GSPC':     {'sym':'SPX',    'name':'S&P 500',    'type':'index', 'ath':6147.43},
-    '^IXIC':     {'sym':'NDX',    'name':'NASDAQ',     'type':'index', 'ath':20204.58},
-    '^DJI':      {'sym':'DJI',    'name':'DOW',        'type':'index', 'ath':45073.63},
-    '^N225':     {'sym':'N225',   'name':'니케이225',   'type':'index', 'ath':42224.02},
+    '^KS11':     {'sym':'KOSPI',  'name':'KOSPI',      'type':'index', 'ath':9385.59},
+    '^KQ11':     {'sym':'KOSDAQ', 'name':'KOSDAQ',     'type':'index', 'ath':1229.42},
+    '^GSPC':     {'sym':'SPX',    'name':'S&P 500',    'type':'index', 'ath':7844.52},
+    '^IXIC':     {'sym':'NDX',    'name':'NASDAQ',     'type':'index', 'ath':27722.75},
+    '^DJI':      {'sym':'DJI',    'name':'DOW',        'type':'index', 'ath':54744.33},
+    '^N225':     {'sym':'N225',   'name':'니케이225',   'type':'index', 'ath':72831.73},
     '000001.SS': {'sym':'SSEC',   'name':'상해종합',    'type':'index', 'ath':6124.04},
-    '^GDAXI':    {'sym':'DAX',    'name':'DAX',        'type':'index', 'ath':23476.80},
+    '^GDAXI':    {'sym':'DAX',    'name':'DAX',        'type':'index', 'ath':27001.67},
     'GC=F':  {'sym':'GOLD',  'name':'금',      'type':'commodity','unit':'USD/oz',    'icon':'🥇'},
     'SI=F':  {'sym':'SILVER','name':'은',      'type':'commodity','unit':'USD/oz',    'icon':'🥈'},
     'CL=F':  {'sym':'WTI',   'name':'WTI원유', 'type':'commodity','unit':'USD/bbl',   'icon':'🛢️'},
@@ -59,6 +64,8 @@ SYMBOLS = {
     '068270.KS':{'sym':'068270','name':'셀트리온',          'type':'stock'},
     '096770.KS':{'sym':'096770','name':'SK이노베이션',      'type':'stock'},
 }
+
+MIN_QUOTES = 20   # 이보다 적게 수집되면 실패로 보고 배포를 막는다
 
 TRUMP_KW = ['trump','tariff','trade war','white house','truth social','관세','트럼프']
 ALERT_KW = ['fed','fomc','interest rate','cpi','inflation','recession','war','crash','금리','연준']
@@ -116,6 +123,47 @@ def fetch_quotes():
             print(f"  Batch error [{i}]: {e}", file=sys.stderr)
         time.sleep(1)
     return result
+
+
+def fetch_all_time_highs(symbols=None):
+    """지수별 역대 최고가 — period='max' 전체 일봉 High 최대값.
+
+    하드코딩 상수를 매 실행마다 실제 이력으로 덮어써서, 지수가 신고가를
+    경신해도 ATH가 현재가보다 낮아지는 일이 생기지 않게 한다.
+    """
+    aths = {}
+    for sym in (symbols or ATH_SYMBOLS):
+        try:
+            hist = yf.Ticker(sym).history(period='max', interval='1d', auto_adjust=True)
+            if hist is None or hist.empty:
+                print(f"  ✗ ATH {sym}: 데이터 없음", file=sys.stderr)
+                continue
+            highs = hist['High'].dropna() if 'High' in hist.columns else hist['Close'].dropna()
+            if highs.empty:
+                print(f"  ✗ ATH {sym}: 고가 데이터 없음", file=sys.stderr)
+                continue
+            val = float(highs.max())
+            if val > 0:
+                aths[sym] = round(val, 2)
+                print(f"  ✓ ATH {sym}: {val:,.2f} ({hist.index[0].date()}~)", file=sys.stderr)
+        except Exception as e:
+            print(f"  ✗ ATH {sym}: {e}", file=sys.stderr)
+        time.sleep(0.3)
+    return aths
+
+
+def apply_aths(quotes, aths):
+    """지수 quote에 ath를 붙인다 (ATH ≥ 현재가 · 52주 고점 보장)."""
+    for sym, q in quotes.items():
+        if q.get('type') != 'index':
+            continue
+        cands = [float(SYMBOLS.get(sym, {}).get('ath') or 0),
+                 float(aths.get(sym) or 0),
+                 float(q.get('high52w') or 0),
+                 float(q.get('price') or 0)]
+        ath = max(cands)
+        if ath > 0:
+            q['ath'] = round(ath, 2)
 
 
 def fetch_crypto():
@@ -440,6 +488,7 @@ def main():
     print(f"Market data fetch: {datetime.now().isoformat()}", file=sys.stderr)
 
     quotes   = fetch_quotes()
+    apply_aths(quotes, fetch_all_time_highs())
     crypto   = fetch_crypto()
     forex    = fetch_forex()
     fg       = fetch_fear_greed()
@@ -461,6 +510,16 @@ def main():
         if n['id'] not in seen:
             seen.add(n['id']); uniq.append(n)
 
+    # 수집 실패 시 빈/깨진 파일로 라이브 사이트를 덮어쓰지 않는다:
+    # 기존 market-data.json을 남겨 둔 채 비정상 종료 → 워크플로가 배포를 중단한다.
+    if len(quotes) < MIN_QUOTES:
+        print(f"✗ 수집 실패: quotes {len(quotes)}개 (최소 {MIN_QUOTES}개 필요)", file=sys.stderr)
+        print(f"  → 기존 {OUT} 를 그대로 두고 배포를 중단합니다", file=sys.stderr)
+        sys.exit(1)
+    missing = [s for s in ATH_SYMBOLS if s not in quotes]
+    if missing:
+        print(f"  ⚠ 누락된 지수: {', '.join(missing)}", file=sys.stderr)
+
     data = {
         'updatedAt':       datetime.now(timezone.utc).isoformat(),
         'quotes':          quotes,
@@ -472,8 +531,10 @@ def main():
     }
 
     os.makedirs(os.path.dirname(os.path.abspath(OUT)), exist_ok=True)
-    with open(OUT, 'w', encoding='utf-8') as f:
+    tmp = OUT + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, OUT)   # 원자적 교체 — 쓰다 만 파일이 남지 않는다
     print(f"Saved {len(quotes)} quotes, {len(crypto)} coins, {len(uniq)} news → {OUT}", file=sys.stderr)
 
 

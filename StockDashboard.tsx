@@ -3,14 +3,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 const DATA_URL = './market-data.json';
 
 const IDX_META = [
-  { yf:'^KS11',     sym:'KOSPI',  name:'KOSPI',    ath:3316.08 },
-  { yf:'^KQ11',     sym:'KOSDAQ', name:'KOSDAQ',   ath:1206.95 },
-  { yf:'^GSPC',     sym:'SPX',    name:'S&P 500',  ath:6147.43 },
-  { yf:'^IXIC',     sym:'NDX',    name:'NASDAQ',   ath:20204.58 },
-  { yf:'^DJI',      sym:'DJI',    name:'DOW',      ath:45073.63 },
-  { yf:'^N225',     sym:'N225',   name:'니케이225', ath:42224.02 },
+  { yf:'^KS11',     sym:'KOSPI',  name:'KOSPI',    ath:9385.59 },
+  { yf:'^KQ11',     sym:'KOSDAQ', name:'KOSDAQ',   ath:1229.42 },
+  { yf:'^GSPC',     sym:'SPX',    name:'S&P 500',  ath:7844.52 },
+  { yf:'^IXIC',     sym:'NDX',    name:'NASDAQ',   ath:27722.75 },
+  { yf:'^DJI',      sym:'DJI',    name:'DOW',      ath:54744.33 },
+  { yf:'^N225',     sym:'N225',   name:'니케이225', ath:72831.73 },
   { yf:'000001.SS', sym:'SSEC',   name:'상해종합',  ath:6124.04 },
-  { yf:'^GDAXI',    sym:'DAX',    name:'DAX',      ath:23476.80 },
+  { yf:'^GDAXI',    sym:'DAX',    name:'DAX',      ath:27001.67 },
 ];
 const COM_META = [
   { yf:'GC=F', name:'금',      sym:'GOLD',   unit:'USD/oz',    icon:'🥇' },
@@ -208,7 +208,7 @@ function getMarketStatus() {
   };
 }
 
-interface Quote { price:number; change:number; changePct:number; high52w:number; low52w:number; name?:string; }
+interface Quote { price:number; change:number; changePct:number; high52w:number; low52w:number; name?:string; ath?:number; }
 interface InvestorEntry { code:string; name:string; amount:number; }
 interface MarketData {
   updatedAt:string; quotes:Record<string,Quote>; crypto:any[];
@@ -257,7 +257,9 @@ const Sparkline: React.FC<{data:number[];pos:boolean}> = ({data,pos}) => {
 const IdxCard: React.FC<{meta:typeof IDX_META[0];q:Quote|undefined;spark:number[];loading:boolean}> = ({meta,q,spark,loading}) => {
   const pos=(q?.changePct??0)>=0, c=clr(q?.changePct??0);
   const pct52=q&&q.high52w&&q.low52w?((q.price-q.low52w)/(q.high52w-q.low52w))*100:null;
-  const fromATH=q?((meta.ath-q.price)/meta.ath*100):null;
+  const athVal=q?.ath??0;
+  const ath=athVal>0?Math.max(athVal,q.price):meta.ath;
+  const fromATH=q&&ath>0?Math.max(0,(ath-q.price)/ath*100):null;
   const zone=pct52==null?'—':pct52<20?'🟢 기회구간':pct52>80?'🔴 고점권':pct52>60?'🟡 주의':'🔵 중간';
   return (
     <div style={{background:'#0d1b2e',border:'1px solid #1a3050',borderLeft:`3px solid ${c}`,borderRadius:'8px',padding:'12px'}}>
@@ -1087,7 +1089,9 @@ export default function StockDashboard() {
                 const q=quotes[m.yf]; const c=clr(q?.changePct??0);
                 const p52=q&&q.high52w&&q.low52w&&q.high52w!==q.low52w
                   ?((q.price-q.low52w)/(q.high52w-q.low52w))*100:null;
-                const fromATH=q?((m.ath-q.price)/m.ath*100):null;
+                const athVal=q?.ath??0;
+                const ath=athVal>0?Math.max(athVal,q.price):m.ath;
+                const fromATH=q&&ath>0?Math.max(0,(ath-q.price)/ath*100):null;
                 return (
                   <div key={m.yf} style={{background:'#0d1b2e',border:'1px solid #1a3050',borderLeft:`3px solid ${c}`,borderRadius:'6px',padding:'7px 8px'}}>
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'3px'}}>

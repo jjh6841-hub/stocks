@@ -8,14 +8,14 @@ const DATA_URL = './market-data.json';
 
 // ── 메타 데이터 ─────────────────────────────────────────────────────
 const IDX_META = [
-  { yf:'^KS11',     sym:'KOSPI',  name:'KOSPI',    ath:3316.08 },
-  { yf:'^KQ11',     sym:'KOSDAQ', name:'KOSDAQ',   ath:1206.95 },
-  { yf:'^GSPC',     sym:'SPX',    name:'S&P 500',  ath:6147.43 },
-  { yf:'^IXIC',     sym:'NDX',    name:'NASDAQ',   ath:20204.58 },
-  { yf:'^DJI',      sym:'DJI',    name:'DOW',      ath:45073.63 },
-  { yf:'^N225',     sym:'N225',   name:'니케이225', ath:42224.02 },
+  { yf:'^KS11',     sym:'KOSPI',  name:'KOSPI',    ath:9385.59 },
+  { yf:'^KQ11',     sym:'KOSDAQ', name:'KOSDAQ',   ath:1229.42 },
+  { yf:'^GSPC',     sym:'SPX',    name:'S&P 500',  ath:7844.52 },
+  { yf:'^IXIC',     sym:'NDX',    name:'NASDAQ',   ath:27722.75 },
+  { yf:'^DJI',      sym:'DJI',    name:'DOW',      ath:54744.33 },
+  { yf:'^N225',     sym:'N225',   name:'니케이225', ath:72831.73 },
   { yf:'000001.SS', sym:'SSEC',   name:'상해종합',  ath:6124.04 },
-  { yf:'^GDAXI',    sym:'DAX',    name:'DAX',      ath:23476.80 },
+  { yf:'^GDAXI',    sym:'DAX',    name:'DAX',      ath:27001.67 },
 ];
 const COM_META = [
   { yf:'GC=F', name:'금',      unit:'USD/oz',    icon:'🥇' },
@@ -210,7 +210,7 @@ const ETF_DB = [
 ];
 
 // ── 인터페이스 ──────────────────────────────────────────────────────
-interface Quote { price:number; change:number; changePct:number; high52w:number; low52w:number; }
+interface Quote { price:number; change:number; changePct:number; high52w:number; low52w:number; ath?:number; }
 interface InvestorEntry { code:string; name:string; amount:number; }
 interface MarketData {
   updatedAt:string; quotes:Record<string,Quote>; crypto:any[];
