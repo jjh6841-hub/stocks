@@ -221,33 +221,38 @@ def fetch_fear_greed():
 # ── 뉴스 번역 ────────────────────────────────────────────────
 # 증상: 실행마다 14건 내외가 'Server Error: You made too many requests ...
 #       allowed to make 5 requests per second' 로 실패해 영문 제목이 그대로 노출됐다.
-# 원인은 (a) 40여 건을 쉬지 않고 연속 요청, (b) deep-translator 가 쓰는
-# translate.google.com/m 엔드포인트가 데이터센터 IP에서 429를 잘 돌려주는 것.
+# 원인: (a) 40여 건을 쉬지 않고 제목 하나당 한 요청씩 던졌고,
+#       (b) GitHub Actions 러너 IP는 여러 작업이 함께 쓰는 대역이라 Google 번역의
+#           초당 한도가 이미 소진된 경우가 많다 (deep-translator 의 /m 엔드포인트).
 # 대응:
-#   1) 번역은 화면에 나가는 30건만, 요청 사이 최소 간격(초당 ~2.8건) 유지
-#   2) 주 경로를 translate.googleapis.com 의 gtx 엔드포인트로 바꿈
-#      (같은 Google 번역이지만 /m 보다 한도에 여유가 있어 429가 잘 나지 않는다)
-#   3) 실패하면 지수 백오프(2·4·8초) 재시도, 그래도 안 되면 deep-translator 폴백
-#   4) 같은 제목은 캐시 재사용, 한도 초과가 계속되면 이번 실행만 원문 유지
-TRANSLATE_MIN_INTERVAL = 0.35  # 초 (초당 약 2.8건)
-TRANSLATE_MAX_RETRY    = 3
-TRANSLATE_GIVE_UP      = 4     # 연속 4회 실패 → 이번 실행 번역 중단
+#   1) 제목을 줄바꿈으로 이어 한 요청에 여러 건을 담아 번역한다.
+#      응답도 줄 단위로 돌아오므로 줄 수가 맞으면 그대로 매핑한다 (30건 → 2요청 안팎).
+#   2) 요청 사이 최소 간격(초당 ~3건)을 두고, 429면 지수 백오프(2·4·8·16초)로 재시도.
+#   3) 그래도 안 되면 deep-translator(/m) → MyMemory 순으로 대체 경로를 시도한다.
+#   4) 한도 초과가 계속 이어지면 이번 실행만 원문 제목을 쓰고, 다음 실행에서 다시 시도한다.
+TRANSLATE_MIN_INTERVAL = 0.3    # 초 (초당 최대 3요청)
+TRANSLATE_MAX_RETRY    = 4
+TRANSLATE_GIVE_UP      = 6      # 연속 6회 실패 → 이번 실행 번역 중단
+TRANSLATE_BATCH_CHARS  = 1500   # 한 요청에 담을 제목 글자 수 합
 GTX_URL                = 'https://translate.googleapis.com/translate_a/single'
-GTX_HDR                = {
+GTX_HDR = {
     'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
                    'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'),
     'Accept': 'application/json',
 }
 
-_translator        = GoogleTranslator(source='auto', target='ko')   # 폴백용
-_trans_cache       = {}
+_translator        = GoogleTranslator(source='auto', target='ko')   # 대체 경로 1
 _last_translate_at = 0.0
 _trans_streak      = 0
 _trans_disabled    = False
 
 
 class _RateLimited(Exception):
-    """Google 번역 한도 초과(429/403)."""
+    """번역 서비스 한도 초과(429/403)."""
+
+
+class _LineMismatch(Exception):
+    """배치 번역 결과의 줄 수가 요청과 맞지 않음."""
 
 
 def is_korean(text: str) -> bool:
@@ -259,8 +264,17 @@ def _is_rate_limited(err) -> bool:
     return 'too many requests' in m or '429' in m
 
 
-def _gtx_translate(text: str, timeout: int = 10) -> str:
-    """translate.googleapis.com(gtx) 1건 번역. 429/403 은 _RateLimited."""
+def _throttle():
+    """요청 사이 최소 간격 유지."""
+    global _last_translate_at
+    gap = TRANSLATE_MIN_INTERVAL - (time.monotonic() - _last_translate_at)
+    if gap > 0:
+        time.sleep(gap)
+    _last_translate_at = time.monotonic()
+
+
+def _gtx_request(text: str, timeout: int = 15) -> str:
+    """translate.googleapis.com(gtx) 1회 호출 → 번역문(줄바꿈 보존)."""
     r = requests.get(GTX_URL, params={'client': 'gtx', 'sl': 'auto', 'tl': 'ko',
                                       'dt': 't', 'q': text},
                      headers=GTX_HDR, timeout=timeout)
@@ -271,51 +285,73 @@ def _gtx_translate(text: str, timeout: int = 10) -> str:
     r.encoding = 'utf-8'
     data = r.json()
     segments = (data[0] or []) if isinstance(data, list) and data else []
-    out = ''.join(seg[0] for seg in segments if seg and seg[0]).strip()
-    return out
+    return ''.join(seg[0] for seg in segments if seg and seg[0])
+
+
+def _gtx_translate_lines(titles):
+    """여러 제목을 한 요청으로 번역 → 제목과 같은 순서의 리스트.
+
+    번역 결과가 문장 단위로 쪼개져도 줄바꿈은 유지되므로, 줄 수가 요청과
+    다르면 오매핑을 피하려고 _LineMismatch 를 올린다.
+    """
+    lines = [l.strip() for l in _gtx_request('\n'.join(titles)).splitlines() if l.strip()]
+    if len(lines) != len(titles):
+        raise _LineMismatch(f'{len(titles)}건 요청 → {len(lines)}줄 응답')
+    return lines
+
+
+def _lib_translate(title: str) -> str:
+    """대체 경로 1: deep-translator (다른 엔드포인트라 한도가 따로 잡힌다)."""
+    try:
+        return _translator.translate(title) or ''
+    except Exception as e:
+        if _is_rate_limited(e):
+            raise _RateLimited(str(e))
+        raise
+
+
+def _mymemory_translate(title: str) -> str:
+    """대체 경로 2: MyMemory (키 없이 쓰는 무료 API, IP별 일일 글자 한도가 있다)."""
+    if sum(c.isascii() and c.isalpha() for c in title) < len(title) * 0.8:
+        return ''   # 영문이 아닌 제목은 en|ko 로 넘기면 오히려 망가진다
+    r = requests.get('https://api.mymemory.translated.net/get',
+                     params={'q': title[:480], 'langpair': 'en|ko'},
+                     headers=GTX_HDR, timeout=15)
+    if r.status_code == 429:
+        raise _RateLimited('HTTP 429')
+    if r.status_code != 200:
+        return ''
+    data = r.json() or {}
+    if data.get('quotaFinished'):
+        raise _RateLimited('daily quota')
+    return (data.get('responseData') or {}).get('translatedText') or ''
 
 
 def translate_title(title: str) -> str:
-    """제목 1건 번역. gtx → deep-translator 순, 실패하면 원문 유지."""
-    global _last_translate_at, _trans_streak, _trans_disabled
+    """제목 1건 번역 (배치가 실패한 나머지용). 실패하면 원문 유지."""
+    global _trans_streak, _trans_disabled
     if not title or is_korean(title):
         return title
-    if title in _trans_cache:
-        return _trans_cache[title]
     if _trans_disabled:
         return title
 
     for attempt in range(TRANSLATE_MAX_RETRY + 1):
-        gap = TRANSLATE_MIN_INTERVAL - (time.monotonic() - _last_translate_at)
-        if gap > 0:
-            time.sleep(gap)
-        _last_translate_at = time.monotonic()
-
-        # 1순위: gtx 엔드포인트
-        try:
-            out = _gtx_translate(title)
-            if out:
-                _trans_streak = 0
-                _trans_cache[title] = out
-                return out
-        except _RateLimited:
-            pass
-        except Exception as e:
-            print(f"  번역 오류(gtx): {e}", file=sys.stderr)
-
-        # 2순위: deep-translator
-        try:
-            out = _translator.translate(title)
-            if out:
-                _trans_streak = 0
-                _trans_cache[title] = out
-                return out
-        except Exception as e:
-            if not _is_rate_limited(e):
-                print(f"  번역 실패: {e}", file=sys.stderr)
+        for provider in (_gtx_translate_lines, _lib_translate, _mymemory_translate):
+            if _trans_disabled:
                 return title
-
-        # 두 경로 모두 한도 초과 → 백오프 후 재시도
+            try:
+                _throttle()
+                if provider is _gtx_translate_lines:
+                    out = provider([title])[0]
+                else:
+                    out = provider(title)
+                if out:
+                    _trans_streak = 0
+                    return out
+            except _RateLimited:
+                continue
+            except Exception as e:
+                print(f"  번역 실패({getattr(provider, '__name__', '')}): {e}", file=sys.stderr)
         _trans_streak += 1
         if _trans_streak >= TRANSLATE_GIVE_UP:
             _trans_disabled = True
@@ -325,16 +361,76 @@ def translate_title(title: str) -> str:
         if attempt >= TRANSLATE_MAX_RETRY:
             print(f"  번역 실패(재시도 소진): {title[:50]}", file=sys.stderr)
             return title
-        delay = 2 ** (attempt + 1)   # 2 → 4 → 8초
+        delay = 2 ** (attempt + 1)   # 2 → 4 → 8 → 16초
         print(f"  번역 한도 초과 — {delay}초 후 재시도 ({attempt+1}/{TRANSLATE_MAX_RETRY})", file=sys.stderr)
         time.sleep(delay)
     return title
 
 
+def _translate_group(titles):
+    """제목 묶음 번역: 한 요청으로 시도하고, 안 되면 제목별로 넘어간다."""
+    global _trans_streak, _trans_disabled
+    for attempt in range(TRANSLATE_MAX_RETRY + 1):
+        if _trans_disabled or not titles:
+            break
+        try:
+            _throttle()
+            lines = _gtx_translate_lines(titles)
+        except _RateLimited:
+            lines = None                      # 한도 초과 → 백오프 후 재시도
+        except _LineMismatch as e:
+            print(f"  번역 배치 줄 수 불일치({e}) — 제목별로 재시도", file=sys.stderr)
+            break                             # 다시 보내도 같다 → 제목별 폴백
+        except Exception as e:
+            print(f"  번역 오류(gtx 배치): {e}", file=sys.stderr)
+            break
+        if lines:
+            _trans_streak = 0
+            return dict(zip(titles, lines))
+        _trans_streak += 1
+        if _trans_streak >= TRANSLATE_GIVE_UP:
+            _trans_disabled = True
+            print(f"  번역 중단: 한도 초과가 {_trans_streak}회 이어져 이번 실행은 원문 제목으로 표시",
+                  file=sys.stderr)
+            break
+        if attempt >= TRANSLATE_MAX_RETRY:
+            break
+        delay = 2 ** (attempt + 1)
+        print(f"  번역 한도 초과 — {delay}초 후 재시도 ({attempt+1}/{TRANSLATE_MAX_RETRY})", file=sys.stderr)
+        time.sleep(delay)
+
+    out = {}
+    for t in titles:                          # 폴백: 제목 1건씩
+        out[t] = translate_title(t)
+    return out
+
+
 def translate_news(items):
-    """최종 노출할 뉴스만 번역 (같은 제목은 캐시로 한 번만 요청)."""
+    """화면에 나갈 뉴스만 번역. 여러 제목을 한 요청에 묶어 429를 피한다."""
+    pending = [it['titleOrig'] for it in items
+               if it.get('titleOrig') and not is_korean(it['titleOrig'])]
+    if not pending:
+        return items
+
+    groups, cur, size = [], [], 0
+    for t in pending:
+        if cur and size + len(t) > TRANSLATE_BATCH_CHARS:
+            groups.append(cur); cur, size = [], 0
+        cur.append(t); size += len(t) + 1
+    if cur:
+        groups.append(cur)
+
+    ko_by_title = {}
+    for g in groups:
+        if _trans_disabled:
+            break
+        ko_by_title.update(_translate_group(g))
+
     for it in items:
-        it['title'] = translate_title(it.get('titleOrig') or it.get('title') or '')
+        orig = it.get('titleOrig') or it.get('title') or ''
+        it['title'] = ko_by_title.get(orig) or orig
+    done = sum(1 for it in items if is_korean(it['title']))
+    print(f"  뉴스 번역: {done}/{len(items)}건 한국어", file=sys.stderr)
     return items
 
 
@@ -342,8 +438,14 @@ def fetch_rss(url, source, n=7):
     items = []
     try:
         feed = feedparser.parse(url)
+        # 구글 뉴스 RSS 는 러너 IP 한도로 429(status=429)를 돌려줄 때가 있다.
+        # 그대로 두면 뉴스 목록이 CNBC·BBC 몇 건만 남으므로 한 번은 다시 받아 본다.
+        if not feed.entries and getattr(feed, 'status', None) in (429, 500, 502, 503):
+            print(f"  RSS {source}: HTTP {feed.status} — 2초 후 재시도", file=sys.stderr)
+            time.sleep(2)
+            feed = feedparser.parse(url)
         for e in feed.entries[:n]:
-            title_orig = (e.get('title') or '').strip()
+            title_orig = ' '.join((e.get('title') or '').split())   # 줄바꿈·중복 공백 정리(배치 구분자 보호)
             if not title_orig: continue
             pub = e.get('published_parsed')
             if pub:
