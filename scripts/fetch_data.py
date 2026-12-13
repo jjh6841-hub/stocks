@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
 """
-GitHub Actions에서 10분마다 실행 → public/market-data.json 저장
+GitHub Actions에서 평일 2시간마다 실행 → public/market-data.json 저장
 CORS 없이 서버에서 직접 Yahoo Finance·CoinGecko 등 호출
 """
 import json, os, sys, time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 
 import requests
 import yfinance as yf
 import feedparser
 from deep_translator import GoogleTranslator
-try:
-    from pykrx import stock as pkstock
-    _HAS_PYKRX = True
-except ImportError:
-    _HAS_PYKRX = False
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'market-data.json')
 
@@ -223,20 +218,124 @@ def fetch_fear_greed():
     return {'value': 35, 'label': 'Fear'}
 
 
-_translator = GoogleTranslator(source='auto', target='ko')
+# ── 뉴스 번역 ────────────────────────────────────────────────
+# 증상: 실행마다 14건 내외가 'Server Error: You made too many requests ...
+#       allowed to make 5 requests per second' 로 실패해 영문 제목이 그대로 노출됐다.
+# 원인은 (a) 40여 건을 쉬지 않고 연속 요청, (b) deep-translator 가 쓰는
+# translate.google.com/m 엔드포인트가 데이터센터 IP에서 429를 잘 돌려주는 것.
+# 대응:
+#   1) 번역은 화면에 나가는 30건만, 요청 사이 최소 간격(초당 ~2.8건) 유지
+#   2) 주 경로를 translate.googleapis.com 의 gtx 엔드포인트로 바꿈
+#      (같은 Google 번역이지만 /m 보다 한도에 여유가 있어 429가 잘 나지 않는다)
+#   3) 실패하면 지수 백오프(2·4·8초) 재시도, 그래도 안 되면 deep-translator 폴백
+#   4) 같은 제목은 캐시 재사용, 한도 초과가 계속되면 이번 실행만 원문 유지
+TRANSLATE_MIN_INTERVAL = 0.35  # 초 (초당 약 2.8건)
+TRANSLATE_MAX_RETRY    = 3
+TRANSLATE_GIVE_UP      = 4     # 연속 4회 실패 → 이번 실행 번역 중단
+GTX_URL                = 'https://translate.googleapis.com/translate_a/single'
+GTX_HDR                = {
+    'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                   'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'),
+    'Accept': 'application/json',
+}
+
+_translator        = GoogleTranslator(source='auto', target='ko')   # 폴백용
+_trans_cache       = {}
+_last_translate_at = 0.0
+_trans_streak      = 0
+_trans_disabled    = False
+
+
+class _RateLimited(Exception):
+    """Google 번역 한도 초과(429/403)."""
+
 
 def is_korean(text: str) -> bool:
     return any('\uAC00' <= c <= '\uD7A3' for c in text)
 
+
+def _is_rate_limited(err) -> bool:
+    m = str(err).lower()
+    return 'too many requests' in m or '429' in m
+
+
+def _gtx_translate(text: str, timeout: int = 10) -> str:
+    """translate.googleapis.com(gtx) 1건 번역. 429/403 은 _RateLimited."""
+    r = requests.get(GTX_URL, params={'client': 'gtx', 'sl': 'auto', 'tl': 'ko',
+                                      'dt': 't', 'q': text},
+                     headers=GTX_HDR, timeout=timeout)
+    if r.status_code in (403, 429):
+        raise _RateLimited(f'HTTP {r.status_code}')
+    if r.status_code != 200:
+        raise RuntimeError(f'HTTP {r.status_code}')
+    r.encoding = 'utf-8'
+    data = r.json()
+    segments = (data[0] or []) if isinstance(data, list) and data else []
+    out = ''.join(seg[0] for seg in segments if seg and seg[0]).strip()
+    return out
+
+
 def translate_title(title: str) -> str:
-    if is_korean(title):
+    """제목 1건 번역. gtx → deep-translator 순, 실패하면 원문 유지."""
+    global _last_translate_at, _trans_streak, _trans_disabled
+    if not title or is_korean(title):
         return title
-    try:
-        result = _translator.translate(title)
-        return result if result else title
-    except Exception as e:
-        print(f"  번역 실패: {e}", file=sys.stderr)
+    if title in _trans_cache:
+        return _trans_cache[title]
+    if _trans_disabled:
         return title
+
+    for attempt in range(TRANSLATE_MAX_RETRY + 1):
+        gap = TRANSLATE_MIN_INTERVAL - (time.monotonic() - _last_translate_at)
+        if gap > 0:
+            time.sleep(gap)
+        _last_translate_at = time.monotonic()
+
+        # 1순위: gtx 엔드포인트
+        try:
+            out = _gtx_translate(title)
+            if out:
+                _trans_streak = 0
+                _trans_cache[title] = out
+                return out
+        except _RateLimited:
+            pass
+        except Exception as e:
+            print(f"  번역 오류(gtx): {e}", file=sys.stderr)
+
+        # 2순위: deep-translator
+        try:
+            out = _translator.translate(title)
+            if out:
+                _trans_streak = 0
+                _trans_cache[title] = out
+                return out
+        except Exception as e:
+            if not _is_rate_limited(e):
+                print(f"  번역 실패: {e}", file=sys.stderr)
+                return title
+
+        # 두 경로 모두 한도 초과 → 백오프 후 재시도
+        _trans_streak += 1
+        if _trans_streak >= TRANSLATE_GIVE_UP:
+            _trans_disabled = True
+            print(f"  번역 중단: 한도 초과가 {_trans_streak}회 이어져 이번 실행은 원문 제목으로 표시",
+                  file=sys.stderr)
+            return title
+        if attempt >= TRANSLATE_MAX_RETRY:
+            print(f"  번역 실패(재시도 소진): {title[:50]}", file=sys.stderr)
+            return title
+        delay = 2 ** (attempt + 1)   # 2 → 4 → 8초
+        print(f"  번역 한도 초과 — {delay}초 후 재시도 ({attempt+1}/{TRANSLATE_MAX_RETRY})", file=sys.stderr)
+        time.sleep(delay)
+    return title
+
+
+def translate_news(items):
+    """최종 노출할 뉴스만 번역 (같은 제목은 캐시로 한 번만 요청)."""
+    for it in items:
+        it['title'] = translate_title(it.get('titleOrig') or it.get('title') or '')
+    return items
 
 
 def fetch_rss(url, source, n=7):
@@ -255,9 +354,8 @@ def fetch_rss(url, source, n=7):
             else:
                 t = '—'
             meta = score(title_orig)
-            title_ko = translate_title(title_orig)
             items.append({'id': abs(hash(title_orig)) % 10_000_000,
-                          'title': title_ko, 'titleOrig': title_orig,
+                          'title': title_orig, 'titleOrig': title_orig,
                           'source': source, 'time': t,
                           'url': e.get('link','#'), **meta})
     except Exception as ex:
@@ -265,249 +363,95 @@ def fetch_rss(url, source, n=7):
     return items
 
 
-def fetch_investor_trading():
-    """투자자별 순매수/순매도 TOP10 — KRX OTP → Naver Finance 순으로 시도"""
+# ── 투자자별 매매동향 ────────────────────────────────────────
+# 예전에는 ① KRX(data.krx.co.kr) OTP 파일 다운로드 → ② 네이버 금융 표 크롤링 순으로
+# 시도했지만 둘 다 깨져 있었다.
+#   ① data.krx.co.kr 는 GitHub Actions 러너(해외 IP)에서 GenerateOTP 가 매번
+#      Read timed out — KRX_ID/KRX_PW 계정이 있어도 이 경로는 열리지 않는다.
+#   ② 네이버 금융 PC 페이지(sise_market_sum / sise_quant)는 SPA로 개편되어
+#      table.type_2 가 사라졌고, 게다가 UTF-8 페이지를 euc-kr 로 강제 디코딩해
+#      제목이 '援…' 처럼 깨졌다(한글 종목명도 같이 깨질 수 있었다).
+# 그래서 네이버 증권 '투자자별 매매동향' 화면이 실제로 쓰는 JSON API 를 그대로 쓴다.
+# 로그인·OTP·KRX 계정이 필요 없고, 응답이 JSON(UTF-8)이라 한글도 깨지지 않는다.
+#   GET https://stock.naver.com/api/domestic/market/trend/trendForeignOrg
+#       ?investorType=FOREIGNER|ORGANIZATION&tradeType=KRX&marketType=KOSPI|KOSDAQ
+#       &startIdx=0&pageSize=20&periodType=DAY
+#   → sections.buyRankList / sections.sellRankList
+#     accTradeAmount = 순매수(순매도) 금액(원), accTradeVolume = 수량, bizdateTo = 기준일
+# 네이버가 제공하는 구분은 외국인·기관 둘뿐이라 연기금·개인은 채우지 않는다.
+# (예전에는 거래대금 상위 종목을 연기금·개인 자리에 그대로 복사해 넣어 오해를 샀다.)
+NAVER_TREND_URL = 'https://stock.naver.com/api/domestic/market/trend/trendForeignOrg'
+INVESTOR_TYPES  = {'외국인': 'FOREIGNER', '기관': 'ORGANIZATION'}
+NAVER_HDR = {
+    'User-Agent': ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+                   'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'),
+    'Accept': 'application/json',
+    'Accept-Language': 'ko-KR,ko;q=0.9',
+    'Referer': 'https://stock.naver.com/market/stock/kr/trend/foreigner',
+}
 
-    UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-          'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36')
 
-    # KST 기준 최근 평일 3개
-    kst_now = datetime.now(timezone.utc) + timedelta(hours=9)
-    candidate_dates = []
-    for delta in range(1, 14):
-        dt = kst_now - timedelta(days=delta)
-        if dt.weekday() < 5:
-            candidate_dates.append(dt.strftime('%Y%m%d'))
-        if len(candidate_dates) >= 3:
-            break
-
-    # ── 전략 1: KRX OTP 파일 다운로드 ─────────────────────────
-    try:
-        result = _krx_otp_download(candidate_dates, UA)
-        if result:
-            print(f"  ✓ KRX OTP 성공: {result.get('date')}", file=sys.stderr)
-            return result
-    except Exception as e:
-        print(f"  KRX OTP 전략 오류: {e}", file=sys.stderr)
-
-    # ── 전략 2: Naver Finance 스크래핑 ───────────────────────
-    try:
-        result = _naver_investor(candidate_dates, UA)
-        if result:
-            print(f"  ✓ Naver 스크래핑 성공", file=sys.stderr)
-            return result
-    except Exception as e:
-        print(f"  Naver 전략 오류: {e}", file=sys.stderr)
-
-    print("  투자자 거래: 모든 소스 실패", file=sys.stderr)
+def _naver_trend(investor_type: str, market: str, page_size: int = 20, timeout: int = 10):
+    """네이버 투자자별 매매동향 1건 → sections dict (실패 시 빈 dict)."""
+    params = {'investorType': investor_type, 'tradeType': 'KRX', 'marketType': market,
+              'startIdx': 0, 'pageSize': page_size, 'periodType': 'DAY'}
+    for attempt in range(1, 4):
+        try:
+            r = requests.get(NAVER_TREND_URL, params=params, headers=NAVER_HDR, timeout=timeout)
+            if r.status_code == 200:
+                r.encoding = 'utf-8'            # JSON이지만 명시 (한글 깨짐 방지)
+                return (r.json() or {}).get('sections') or {}
+            print(f"  네이버 수급 {investor_type}/{market}: HTTP {r.status_code}", file=sys.stderr)
+            if r.status_code < 500:             # 4xx 는 재시도해도 같다
+                return {}
+        except Exception as e:
+            print(f"  네이버 수급 {investor_type}/{market} 오류({attempt}/3): {e}", file=sys.stderr)
+        time.sleep(1.5 * attempt)
     return {}
 
 
-def _krx_otp_download(dates, UA):
-    """KRX OTP 시스템: GenerateOTP → file.krx.co.kr/download.cmd"""
-    import io, csv as csvmod
-    OTP_URL = 'http://data.krx.co.kr/contents/COM/GenerateOTP.cmd'
-    DL_URL  = 'http://file.krx.co.kr/download.cmd'
-    HDR = {
-        'User-Agent': UA,
-        'Referer': 'http://data.krx.co.kr/contents/MDC/MDI/mdiLoader/index.cmd?menuId=MDC0201020302',
-    }
-    inv_codes = {'외국인':'9000','기관':'9100','연기금':'9200','개인':'1000'}
-
-    for date_str in dates:
-        print(f"  KRX OTP 시도: {date_str}", file=sys.stderr)
-        inv_result = {}
-
-        for label, code in inv_codes.items():
-            otp_params = {
-                'name': 'fileDown',
-                'url':  'dbms/MDC/STAT/standard/MDCSTAT02401',
-                'locale':       'ko_KR',
-                'mktId':        'STK',
-                'invstTpCd':    code,
-                'strtDd':       date_str,
-                'endDd':        date_str,
-                'share':        '1',
-                'money':        '1',
-                'csvxls_isNo':  'true',
-            }
-            try:
-                r_otp = requests.post(OTP_URL, data=otp_params, headers=HDR, timeout=15)
-                otp = r_otp.text.strip()
-                print(f"    OTP {label}: status={r_otp.status_code} val={otp[:40]!r}", file=sys.stderr)
-
-                if 'LOGOUT' in otp or len(otp) < 10:
-                    print(f"    → geo-blocked, 전략1 중단", file=sys.stderr)
-                    return None  # 해외 IP 차단 → 다음 전략으로
-
-                r_dl = requests.post(DL_URL, data={'code': otp}, headers=HDR, timeout=20)
-                print(f"    DL {label}: status={r_dl.status_code} len={len(r_dl.content)}", file=sys.stderr)
-
-                if not r_dl.ok or len(r_dl.content) < 100:
-                    continue
-
-                # CSV 파싱 (EUC-KR 인코딩)
-                try:
-                    text = r_dl.content.decode('euc-kr', errors='replace')
-                    reader = csvmod.DictReader(io.StringIO(text))
-                    rows = list(reader)
-                    if not rows:
-                        continue
-                    keys = list(rows[0].keys())
-                    print(f"    CSV {label}: {len(rows)} rows | cols={keys[:6]}", file=sys.stderr)
-
-                    # 컬럼 자동 탐지
-                    def find_col(keywords, row_keys):
-                        for kw in keywords:
-                            for k in row_keys:
-                                if kw in k:
-                                    return k
-                        return None
-
-                    net_col  = find_col(['순매수거래대금','순매수금액','순매수'], keys)
-                    name_col = find_col(['종목명','ISU_ABBRV','종목 명'], keys)
-                    code_col = find_col(['단축코드','종목코드','ISU_SRT_CD','ISU_CD'], keys)
-
-                    if not (net_col and name_col):
-                        print(f"    컬럼 탐지 실패: net={net_col} name={name_col}", file=sys.stderr)
-                        continue
-
-                    def to_int(v):
-                        try: return int(str(v).replace(',','').strip())
-                        except: return 0
-
-                    parsed = [{'code': r.get(code_col,''), 'name': r.get(name_col,'').strip(),
-                               'val': to_int(r.get(net_col, 0))} for r in rows if r.get(name_col)]
-                    parsed.sort(key=lambda x: x['val'], reverse=True)
-                    inv_result[label] = {
-                        'buy':  [{'code': x['code'], 'name': x['name'], 'amount':  x['val']}
-                                 for x in parsed if x['val'] > 0][:10],
-                        'sell': [{'code': x['code'], 'name': x['name'], 'amount': -x['val']}
-                                 for x in reversed(parsed) if x['val'] < 0][:10],
-                    }
-                    print(f"    ✓ {label}: buy={len(inv_result[label]['buy'])} sell={len(inv_result[label]['sell'])}", file=sys.stderr)
-                except Exception as e:
-                    print(f"    CSV 파싱 오류 {label}: {e}", file=sys.stderr)
-
-            except Exception as e:
-                print(f"    OTP 요청 오류 {label}: {e}", file=sys.stderr)
-
-        if inv_result:
-            return {'date': date_str, 'data': inv_result}
-
-    return None
-
-
-def _naver_investor(dates, UA):
-    """Naver Finance 스크래핑 (확인된 URL 사용).
-
-    외국인: sise_market_sum.nhn?field=7 → 외국인비율 기준 정렬
-      headers: ['N','종목명','현재가','전일비','등락률','액면가','시가총액','상장주식수','외국인비율',...]
-      외국인비율 col idx = 8 (td 기준)
-    거래대금 상위: sise_quant.nhn → 거래대금 col idx = 5
-    """
+def _inv_row(row: dict) -> dict:
+    """API row → {code, name, amount}. amount 는 순매수/순매도 금액(원, 절댓값)."""
     try:
-        from bs4 import BeautifulSoup
-    except ImportError:
-        print("  beautifulsoup4 없음", file=sys.stderr)
-        return None
+        amount = abs(int(float(str(row.get('accTradeAmount') or 0))))
+    except (TypeError, ValueError):
+        amount = 0
+    return {'code': str(row.get('itemcode') or '').strip(),
+            'name': str(row.get('itemname') or '').strip(),
+            'amount': amount}
 
-    HDR = {'User-Agent': UA, 'Accept-Language': 'ko-KR,ko;q=0.9',
-           'Referer': 'https://finance.naver.com/'}
 
-    date_str = dates[0] if dates else ''
-    inv_result = {}
+def fetch_investor_trading():
+    """투자자별 순매수/순매도 TOP10 — 네이버 증권 API (KOSPI + KOSDAQ 합산)."""
+    data, date = {}, ''
+    for label, inv_type in INVESTOR_TYPES.items():
+        buy, sell = [], []
+        for market in ('KOSPI', 'KOSDAQ'):
+            sections = _naver_trend(inv_type, market)
+            for row in sections.get('buyRankList') or []:
+                date = date or str(row.get('bizdateTo') or '')
+                entry = _inv_row(row)
+                if entry['amount'] > 0:
+                    buy.append(entry)
+            for row in sections.get('sellRankList') or []:
+                date = date or str(row.get('bizdateTo') or '')
+                entry = _inv_row(row)
+                if entry['amount'] > 0:
+                    sell.append(entry)
+        if not (buy or sell):
+            print(f"  ✗ {label}: 수급 데이터 없음", file=sys.stderr)
+            continue
+        buy.sort(key=lambda x: -x['amount'])
+        sell.sort(key=lambda x: -x['amount'])
+        data[label] = {'buy': buy[:10], 'sell': sell[:10]}
+        print(f"  ✓ {label}: 순매수 {len(data[label]['buy'])} · 순매도 {len(data[label]['sell'])}"
+              f" (1위 {buy[0]['name']} {buy[0]['amount']:,}원)", file=sys.stderr)
 
-    # ── A: 외국인비율 상위 (field=7 or 8 시도) ───────────────────
-    frgn_entries = []
-    for field_val in ['7', '8']:
-        try:
-            url = f'https://finance.naver.com/sise/sise_market_sum.nhn?sosok=0&field={field_val}'
-            r = requests.get(url, headers=HDR, timeout=12)
-            r.encoding = 'euc-kr'
-            soup = BeautifulSoup(r.text, 'lxml')
-            t = soup.find('title')
-            print(f"  market_sum field={field_val}: {r.status_code} title={t.text.strip() if t else '?'}", file=sys.stderr)
-            if not r.ok:
-                continue
-            table = soup.find('table', class_='type_2')
-            if not table:
-                continue
-            entries, dbg = [], False
-            for row in table.find_all('tr'):
-                cols = row.find_all('td')
-                if len(cols) < 9:
-                    continue
-                a = row.find('a', href=lambda h: h and 'code=' in h)
-                if not a:
-                    continue
-                code = a['href'].split('code=')[-1].split('&')[0].strip()
-                name = a.text.strip()
-                if not name:
-                    continue
-                if not dbg:
-                    print(f"  market_sum field={field_val} row: {[c.text.strip() for c in cols[:10]]}", file=sys.stderr)
-                    dbg = True
-                # 외국인비율 = col[8]
-                try:
-                    pct = float(cols[8].text.strip().replace(',','') or '0')
-                    amount = int(pct * 100)  # 52.34% → 5234
-                except:
-                    amount = 0
-                entries.append({'code': code, 'name': name, 'amount': amount})
-            if entries:
-                # 내림차순 정렬 (field 정렬 안 됐을 경우 대비)
-                entries.sort(key=lambda x: x['amount'], reverse=True)
-                frgn_entries = entries
-                print(f"  외국인비율 상위 (field={field_val}): {len(entries)} 종목 top={entries[0] if entries else None}", file=sys.stderr)
-                break
-        except Exception as e:
-            print(f"  market_sum field={field_val} 오류: {e}", file=sys.stderr)
-
-    if frgn_entries:
-        inv_result['외국인'] = {'buy': frgn_entries[:10], 'sell': []}
-
-    # ── B: 거래대금 상위 — 기관/개인 대체 ───────────────────────
-    try:
-        r = requests.get('https://finance.naver.com/sise/sise_quant.nhn?sosok=0',
-                         headers=HDR, timeout=12)
-        r.encoding = 'euc-kr'
-        soup = BeautifulSoup(r.text, 'lxml')
-        table = soup.find('table', class_='type_2')
-        if table:
-            entries, dbg = [], False
-            for row in table.find_all('tr'):
-                cols = row.find_all('td')
-                if len(cols) < 6:
-                    continue
-                a = row.find('a', href=lambda h: h and 'code=' in h)
-                if not a:
-                    continue
-                code = a['href'].split('code=')[-1].split('&')[0].strip()
-                name = a.text.strip()
-                if not name:
-                    continue
-                if not dbg:
-                    print(f"  sise_quant row: {[c.text.strip() for c in cols[:7]]}", file=sys.stderr)
-                    dbg = True
-                try:
-                    amount = int(cols[5].text.strip().replace(',',''))
-                except:
-                    amount = 0
-                entries.append({'code': code, 'name': name, 'amount': amount})
-            if entries:
-                print(f"  거래대금 상위: {len(entries)} 종목 non-zero={sum(1 for e in entries if e['amount']>0)}", file=sys.stderr)
-                for label in ['기관', '개인']:
-                    inv_result[label] = {'buy': entries[:10], 'sell': []}
-                if '외국인' not in inv_result:
-                    inv_result['외국인'] = {'buy': entries[:10], 'sell': []}
-    except Exception as e:
-        print(f"  sise_quant 오류: {e}", file=sys.stderr)
-
-    if inv_result:
-        return {'date': date_str, 'data': inv_result,
-                'note': 'Naver Finance (KRX 해외IP 차단)'}
-    return None
+    if not data:
+        print("  투자자 거래: 모든 소스 실패", file=sys.stderr)
+        return {}
+    return {'date': date, 'data': data, 'unit': 'krw',
+            'note': '네이버 증권 투자자별 매매동향 (KRX 집계, KOSPI+KOSDAQ)'}
 
 
 def main():
@@ -537,6 +481,9 @@ def main():
         if n['id'] not in seen:
             seen.add(n['id']); uniq.append(n)
 
+    # 화면에 나갈 30건만 번역 (번역 요청 수를 줄이는 가장 확실한 방법)
+    top_news = translate_news(uniq[:30])
+
     # 수집 실패 시 빈/깨진 파일로 라이브 사이트를 덮어쓰지 않는다:
     # 기존 market-data.json을 남겨 둔 채 비정상 종료 → 워크플로가 배포를 중단한다.
     if len(quotes) < MIN_QUOTES:
@@ -553,7 +500,7 @@ def main():
         'crypto':          crypto,
         'forex':           forex,
         'fearGreed':       fg,
-        'news':            uniq[:30],
+        'news':            top_news,
         'investorTrading': investor,
     }
 
@@ -562,7 +509,7 @@ def main():
     with open(tmp, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp, OUT)   # 원자적 교체 — 쓰다 만 파일이 남지 않는다
-    print(f"Saved {len(quotes)} quotes, {len(crypto)} coins, {len(uniq)} news → {OUT}", file=sys.stderr)
+    print(f"Saved {len(quotes)} quotes, {len(crypto)} coins, {len(top_news)} news → {OUT}", file=sys.stderr)
 
 
 if __name__ == '__main__':

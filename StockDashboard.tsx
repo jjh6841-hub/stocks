@@ -868,7 +868,13 @@ const fmtBnD = (n:number) =>
   n>=1e12?`${(n/1e12).toFixed(1)}조`:n>=1e8?`${(n/1e8).toFixed(0)}억`:`${(n/1e4).toFixed(0)}만`;
 
 const InvestorTradingPanel: React.FC<{data:MarketData['investorTrading']}> = ({data}) => {
-  const [inv,setInv]   = useState<string>('외국인');
+  // 실제로 데이터가 있는 투자자만 탭으로 보여준다 (연기금·개인은 네이버가 제공하지 않음)
+  const available = INV_TYPES.filter(t => {
+    const d = data?.data?.[t];
+    return !!d && ((d.buy?.length ?? 0) + (d.sell?.length ?? 0) > 0);
+  });
+  const invTypes = available.length ? [...available] : [...INV_TYPES];
+  const [inv,setInv]   = useState<string>(invTypes[0]);
   const [side,setSide] = useState<'buy'|'sell'>('buy');
   if(!data?.data) return (
     <div style={{background:'#0d1b2e',border:'1px solid #1a3050',borderRadius:'8px',padding:'16px',marginBottom:'14px',color:'#607d8b',fontSize:'12px',textAlign:'center'}}>
@@ -881,7 +887,7 @@ const InvestorTradingPanel: React.FC<{data:MarketData['investorTrading']}> = ({d
   const dateLabel = data.date
     ? `${data.date.slice(0,4)}-${data.date.slice(4,6)}-${data.date.slice(6,8)} 기준`
     : '';
-  // 외국인: amount=외국인비율×100 (7620=76.20%), 기관/개인: amount=거래대금(원)
+  // amount=순매수/순매도 금액(원). 예전 외국인비율(×100) 데이터와 호환용으로 비율 표기도 남겨 둔다.
   const isRatioBased = inv==='외국인' && list.length>0 && list[0].amount<10000;
   const fmtAmt = (n:number) => isRatioBased ? `${(n/100).toFixed(1)}%` : fmtBnD(n);
 
@@ -889,7 +895,7 @@ const InvestorTradingPanel: React.FC<{data:MarketData['investorTrading']}> = ({d
     <div style={{background:'#0d1b2e',border:'1px solid #1a3050',borderRadius:'8px',padding:'16px',marginBottom:'14px'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px',flexWrap:'wrap',gap:'8px'}}>
         <div style={{fontSize:'12px',letterSpacing:'2px',color:'#40c4ff'}}>
-          👥 투자자별 TOP 10 <span style={{fontSize:'11px',color:'#8ea5b0',letterSpacing:'0'}}>· {dateLabel}{isRatioBased?' · 외국인지분율':' · 거래대금'}</span>
+          👥 투자자별 TOP 10 <span style={{fontSize:'11px',color:'#8ea5b0',letterSpacing:'0'}}>· {dateLabel}{isRatioBased?' · 외국인지분율':' · 순매수 금액'}</span>
         </div>
         {/* buy/sell toggle */}
         <div style={{display:'flex',gap:'4px'}}>
@@ -905,7 +911,7 @@ const InvestorTradingPanel: React.FC<{data:MarketData['investorTrading']}> = ({d
 
       {/* 투자자 탭 */}
       <div style={{display:'flex',gap:'6px',marginBottom:'14px'}}>
-        {INV_TYPES.map(t=>(
+        {invTypes.map(t=>(
           <button key={t} onClick={()=>setInv(t)} style={{
             padding:'5px 14px',borderRadius:'16px',border:'none',cursor:'pointer',fontSize:'12px',fontWeight:'600',
             background: inv===t ? INV_COLORS[t] : '#1a2535',
