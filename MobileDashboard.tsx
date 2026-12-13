@@ -1032,7 +1032,7 @@ export default function MobileDashboard() {
         <div>
           <div style={{fontSize:'16px',fontWeight:'700',background:'linear-gradient(90deg,#00d4ff,#00e676)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>◆ MARKET TERMINAL</div>
           <div style={{fontSize:'11px',color:'#607d8b',marginTop:'2px'}}>
-            {updTime?`${updTime} 기준 · 10분 갱신`:'데이터 로딩 중...'}
+            {updTime?`${updTime} 기준 · 2시간 갱신`:'데이터 로딩 중...'}
             {stale&&' ⚠'}
           </div>
         </div>

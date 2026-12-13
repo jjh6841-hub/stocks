@@ -1056,7 +1056,7 @@ export default function StockDashboard() {
       <div style={{background:'linear-gradient(135deg,#07122a,#0d1f3f)',borderBottom:'2px solid #00d4ff33',padding:'10px 20px',display:'flex',alignItems:'center',justifyContent:'space-between',position:'sticky',top:0,zIndex:1000,boxShadow:'0 4px 24px rgba(0,212,255,.15)'}}>
         <div style={{display:'flex',alignItems:'center',gap:'14px'}}>
           <div style={{fontSize:'19px',fontWeight:'bold',background:'linear-gradient(90deg,#00d4ff,#00e676)',WebkitBackgroundClip:'text',WebkitTextFillColor:'transparent',backgroundClip:'text'}}>◆ MARKET TERMINAL</div>
-          <div style={{fontSize:'11px',color:'#607d8b',letterSpacing:'1px'}}>GitHub Actions 10분 갱신 · yfinance · CoinGecko · Alternative.me · RSS</div>
+          <div style={{fontSize:'11px',color:'#607d8b',letterSpacing:'1px'}}>GitHub Actions 2시간 갱신 · yfinance · CoinGecko · Alternative.me · RSS</div>
         </div>
         <div style={{display:'flex',alignItems:'center',gap:'12px',fontSize:'13px'}}>
           {stale&&<span style={{color:'#ffd740',fontSize:'12px'}}>⚠ 데이터 15분 초과</span>}
@@ -1088,7 +1088,7 @@ export default function StockDashboard() {
           {/* 주요 지수 */}
           <div>
             <div style={{fontSize:'11px',letterSpacing:'2px',color:'#40c4ff',marginBottom:'8px'}}>
-              📊 주요 지수 <span style={{color:'#607d8b',letterSpacing:'0'}}>· yfinance 10분 갱신</span>
+              📊 주요 지수 <span style={{color:'#607d8b',letterSpacing:'0'}}>· yfinance 2시간 갱신</span>
             </div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'6px'}}>
               {IDX_META.map(m=>{
@@ -1267,8 +1267,8 @@ export default function StockDashboard() {
         </div>{/* 메인 2열 그리드 닫기 */}
 
         <div style={{borderTop:'1px solid #1a2535',marginTop:'12px',paddingTop:'10px',display:'flex',justifyContent:'space-between',fontSize:'11px',color:'#607d8b',flexWrap:'wrap',gap:'6px'}}>
-          <span>⚡ GitHub Actions 10분 갱신 (public repo → Actions 무료·무제한)</span>
-          <span>📡 yfinance · CoinGecko · Open ER API · Alternative.me · RSS · deep-translator · pykrx</span>
+          <span>⚡ GitHub Actions 2시간 갱신 (평일 · public repo → Actions 무료·무제한)</span>
+          <span>📡 yfinance · CoinGecko · Open ER API · Alternative.me · RSS · deep-translator · 네이버 증권 수급</span>
           <span>⚠️ 투자 판단은 본인 책임 | © 2026 Market Terminal</span>
         </div>
       </div>
